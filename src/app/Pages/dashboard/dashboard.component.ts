@@ -18,7 +18,6 @@ import { ClienteService }  from '../../Services/cliente.service';
 import { VentaDashboardDia, VentaDashboardResumen, VentaService } from '../../Services/venta.service';
 import { CompraService }   from '../../Services/compra.service';
 import { Producto }        from '../../Models/Producto';
-import { Venta }           from '../../Models/Venta';
 import { Compra }          from '../../Models/Compra';
 
 @Component({
@@ -63,7 +62,9 @@ export class DashboardComponent implements OnInit {
     forkJoin({
       productos:   this.productoService.listar().pipe(catchError(() => of([] as Producto[]))),
       clientes:    this.clienteService.getAll().pipe(catchError(() => of([] as any[]))),
-      resumenVentas: this.ventaService.resumenDashboard().pipe(\n        catchError(() => of({ ventasHoy: 0, ventasUltimos7Dias: [] } as VentaDashboardResumen))\n      ),
+      resumenVentas: this.ventaService.resumenDashboard().pipe(
+        catchError(() => of({ ventasHoy: 0, ventasUltimos7Dias: [] } as VentaDashboardResumen))
+      ),
       topClientes: this.ventaService.topClientes().pipe(catchError(() => of([] as { nombre: string; total: number }[]))),
       compras:     this.compraService.getAll().pipe(catchError(() => of([] as Compra[])))
     }).subscribe({
