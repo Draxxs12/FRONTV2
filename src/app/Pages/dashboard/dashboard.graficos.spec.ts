@@ -7,10 +7,29 @@ const haceDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() - 
 
 interface Datos { productos?: any[]; clientes?: any[]; ventas?: any[]; compras?: any[]; }
 
+function resumenDe(ventas: any[]) {
+  const fechaLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hoy = new Date();
+  const fechas = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(hoy);
+    d.setDate(d.getDate() - (6 - i));
+    return fechaLocal(d);
+  });
+  const totales = new Map<string, number>();
+  ventas.filter(v => v.estado === 'Completada').forEach(v => {
+    const key = (v.createdAt || '').slice(0, 10);
+    totales.set(key, (totales.get(key) || 0) + Number(v.total || 0));
+  });
+  return {
+    ventasHoy: totales.get(fechaLocal(hoy)) || 0,
+    ventasUltimos7Dias: fechas.map(fecha => ({ fecha, total: totales.get(fecha) || 0 }))
+  };
+}
+
 function crear(datos: Datos = {}) {
   const ps: any = { listar: vi.fn(() => of(datos.productos ?? [])) };
   const cs: any = { getAll: vi.fn(() => of(datos.clientes ?? [])) };
-  const vs: any = { listar: vi.fn(() => of(datos.ventas ?? [])), topClientes: vi.fn(() => of([])) };
+  const vs: any = { resumenDashboard: vi.fn(() => of(resumenDe(datos.ventas ?? []))), topClientes: vi.fn(() => of([])) };
   const cps: any = { getAll: vi.fn(() => of(datos.compras ?? [])) };
   const cdr: any = { detectChanges: vi.fn() };
   const c = new DashboardComponent(ps, cs, vs, cps, cdr);
