@@ -22,7 +22,7 @@ function crear(
   const ps: any = { listar: vi.fn(() => of(productos)) };
   const cs: any = { getAll: vi.fn(() => of(clientes)) };
   const vs: any = {
-    listar: vi.fn(() => of(ventas)),
+    resumenDashboard: vi.fn(() => of(resumenDe(ventas))),
     topClientes: vi.fn(() => of(topClientes))
   };
   const cps: any = { getAll: vi.fn(() => of(compras)) };
