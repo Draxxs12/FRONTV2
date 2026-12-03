@@ -15,10 +15,9 @@ import { catchError }            from 'rxjs/operators';
 
 import { ProductoService } from '../../Services/producto.service';
 import { ClienteService }  from '../../Services/cliente.service';
-import { VentaService }    from '../../Services/venta.service';
+import { VentaDashboardDia, VentaDashboardResumen, VentaService } from '../../Services/venta.service';
 import { CompraService }   from '../../Services/compra.service';
 import { Producto }        from '../../Models/Producto';
-import { Venta }           from '../../Models/Venta';
 import { Compra }          from '../../Models/Compra';
 
 @Component({
@@ -63,11 +62,13 @@ export class DashboardComponent implements OnInit {
     forkJoin({
       productos:   this.productoService.listar().pipe(catchError(() => of([] as Producto[]))),
       clientes:    this.clienteService.getAll().pipe(catchError(() => of([] as any[]))),
-      ventas:      this.ventaService.listar().pipe(catchError(() => of([] as Venta[]))),
+      resumenVentas: this.ventaService.resumenDashboard().pipe(
+        catchError(() => of({ ventasHoy: 0, ventasUltimos7Dias: [] } as VentaDashboardResumen))
+      ),
       topClientes: this.ventaService.topClientes().pipe(catchError(() => of([] as { nombre: string; total: number }[]))),
       compras:     this.compraService.getAll().pipe(catchError(() => of([] as Compra[])))
     }).subscribe({
-      next: ({ productos, clientes, ventas, topClientes, compras }) => {
+      next: ({ productos, clientes, resumenVentas, topClientes, compras }) => {
 
         // — Productos
         this.productos             = productos;
@@ -80,14 +81,11 @@ export class DashboardComponent implements OnInit {
         // — Clientes
         this.totalClientes = clientes.length;
 
-        // — Ventas de hoy (fecha LOCAL, no UTC, para que cuente las ventas del día)
-        const hoy = this.fechaLocal(new Date());
-        this.ventasHoy = ventas
-          .filter(v => v.estado === 'Completada' && (v.createdAt || '').slice(0, 10) === hoy)
-          .reduce((acc, v) => acc + v.total, 0);
+        // — Ventas: los totales se calculan en la base de datos, no descargando todo el historial.
+        this.ventasHoy = Number(resumenVentas.ventasHoy || 0);
 
         // — Gráficos
-        this.actualizarGraficoLinea(ventas);
+        this.actualizarGraficoLinea(resumenVentas.ventasUltimos7Dias || []);
         this.actualizarGraficoCategorias();
         this.actualizarGraficoDona(topClientes);
         this.actualizarGraficoProveedores(compras);
@@ -132,20 +130,10 @@ export class DashboardComponent implements OnInit {
   }
 
   // — Línea: ventas últimos 7 días
-  private actualizarGraficoLinea(ventas: Venta[]): void {
-    const dias: string[]    = [];
-    const totales: number[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key   = this.fechaLocal(d);
-      const label = d.toLocaleDateString('es-PE', { weekday: 'short' });
-      dias.push(label);
-      const total = ventas
-        .filter(v => v.estado === 'Completada' && v.createdAt?.startsWith(key))
-        .reduce((acc, v) => acc + v.total, 0);
-      totales.push(Math.round(total * 100) / 100);
-    }
+  private actualizarGraficoLinea(datos: VentaDashboardDia[]): void {
+    const dias = datos.map(item => new Date(`${item.fecha}T12:00:00`)
+      .toLocaleDateString('es-PE', { weekday: 'short' }));
+    const totales = datos.map(item => Math.round(Number(item.total || 0) * 100) / 100);
 
     this.mainLineChartOptions = {
       tooltip: { trigger: 'axis' },

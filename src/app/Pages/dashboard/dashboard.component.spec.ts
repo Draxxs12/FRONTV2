@@ -12,6 +12,25 @@ const fechaRelativa = (dias: number): string => {
   return fechaLocal(d);
 };
 
+function resumenDe(ventas: any[]) {
+  const fechaLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hoy = new Date();
+  const fechas = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(hoy);
+    d.setDate(d.getDate() - (6 - i));
+    return fechaLocal(d);
+  });
+  const totales = new Map<string, number>();
+  ventas.filter(v => v.estado === 'Completada').forEach(v => {
+    const key = (v.createdAt || '').slice(0, 10);
+    totales.set(key, (totales.get(key) || 0) + Number(v.total || 0));
+  });
+  return {
+    ventasHoy: totales.get(fechaLocal(hoy)) || 0,
+    ventasUltimos7Dias: fechas.map(fecha => ({ fecha, total: totales.get(fecha) || 0 }))
+  };
+}
+
 function crear(
   productos: any[] = [],
   clientes: any[] = [],
@@ -22,7 +41,7 @@ function crear(
   const ps: any = { listar: vi.fn(() => of(productos)) };
   const cs: any = { getAll: vi.fn(() => of(clientes)) };
   const vs: any = {
-    listar: vi.fn(() => of(ventas)),
+    resumenDashboard: vi.fn(() => of(resumenDe(ventas))),
     topClientes: vi.fn(() => of(topClientes))
   };
   const cps: any = { getAll: vi.fn(() => of(compras)) };

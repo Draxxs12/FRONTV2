@@ -5,6 +5,16 @@ import { catchError }                from 'rxjs/operators';
 import { Venta, DetalleVenta }       from '../Models/Venta';
 import { appsettings }               from '../Settings/appsettings';
 
+export interface VentaDashboardDia {
+  fecha: string;
+  total: number;
+}
+
+export interface VentaDashboardResumen {
+  ventasHoy: number;
+  ventasUltimos7Dias: VentaDashboardDia[];
+}
+
 export interface VentaPayload {
   usuarioId: number;
   venta: {
@@ -23,6 +33,12 @@ export class VentaService {
   private apiUrl = `${appsettings.apiUrl}/ventas`;
 
   constructor(private http: HttpClient) {}
+
+  resumenDashboard(): Observable<VentaDashboardResumen> {
+    return this.http.get<VentaDashboardResumen>(`${this.apiUrl}/dashboard`).pipe(
+      catchError(this.manejarError)
+    );
+  }
 
   listar(): Observable<Venta[]> {
     return this.http.get<Venta[]>(this.apiUrl).pipe(
